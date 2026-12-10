@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carga de indicadores · Mosaico Sierras de Ambato</title>
+<style>
+  :root{
+    --verde-osc:#1a3a0e;
+    --verde:#2f6b1f;
+    --verde-med:#4a8730;
+    --verde-claro:#a8be58;
+    --fondo:#f0f4ec;
+    --borde:#d9e2d0;
+    --texto:#23301c;
+    --muted:#6b7a62;
+    --blanco:#fff;
+    --rojo:#b3261e;   --rojo-bg:#fbe6e3;
+    --amar:#8a6500;   --amar-bg:#fdf4d8;
+    --ok:#2f7d32;     --ok-bg:#e7f3e2;
+    --sin:#7a847a;    --sin-bg:#eef0ec;
+    --sombra:0 6px 24px rgba(26,58,14,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Montserrat,"Segoe UI",system-ui,-apple-system,sans-serif;
+    background:var(--fondo); color:var(--texto); font-size:13px; line-height:1.45;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  .hidden{display:none !important}
+
+  /* ── Encabezado ───────────────────────────────────────────── */
+  .app-header{
+    position:sticky; top:0; z-index:40;
+    background:linear-gradient(160deg,#12280a 0%,#245115 60%,#2f6b1f 100%);
+    color:#fff; padding:12px 22px;
+    display:flex; align-items:center; gap:22px; flex-wrap:wrap;
+    box-shadow:0 3px 14px rgba(0,0,0,.18);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:230px}
+  .brand img{height:38px;width:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+  .brand h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px}
+  .brand p{margin:1px 0 0;font-size:11px;opacity:.75;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpis{display:flex;gap:14px;flex-wrap:wrap;flex:1;justify-content:center}
+  .kpi{text-align:center;min-width:64px}
+  .kpi b{display:block;font-size:17px;line-height:1.1}
+  .kpi span{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;opacity:.72}
+  .kpi.ok b{color:#bfe3a8}
+  .kpi.amar b{color:#f4d47a}
+  .kpi.rojo b{color:#ffb0a6}
+  .kpi.sin b{color:#dfe6db}
+  .actions{display:flex;gap:8px;align-items:center}
+
+  .btn{
+    border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.10);
+    color:#fff; border-radius:9px; padding:8px 13px; cursor:pointer; font-weight:600;
+    font-size:12px; transition:.15s; white-space:nowrap;
+  }
+  .btn:hover{background:rgba(255,255,255,.20)}
+  .btn.primary{background:var(--verde-claro);border-color:var(--verde-claro);color:#1a2b10}
+  .btn.primary:hover{background:#b9cc72}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:transparent;border-color:var(--borde);color:var(--texto)}
+  .btn.ghost:hover{background:#e7ede2}
+  .btn.small{padding:5px 9px;font-size:11px}
+
+  /* ── Barra de borrador ────────────────────────────────────── */
+  .draft-bar{
+    background:#fff8e1;border-bottom:1px solid #f0dfa8;padding:9px 22px;
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;
+  }
+  .draft-bar b{color:#8a6500}
+  .draft-bar .spacer{flex:1}
+
+  /* ── Layout ───────────────────────────────────────────────── */
+  main{max-width:1500px;margin:0 auto;padding:20px 22px 40px}
+  .empty{
+    background:#fff;border:1px dashed var(--borde);border-radius:18px;
+    padding:60px 24px;text-align:center;box-shadow:var(--sombra);
+  }
+  .empty.drag{border-color:var(--verde-med);background:#f7fbf3}
+  .empty h2{margin:0 0 6px;font-size:20px;color:var(--verde-osc)}
+  .empty p{margin:0 auto 18px;max-width:560px;color:var(--muted)}
+  .empty small{display:block;margin-top:18px;color:var(--muted)}
+  .error{
+    margin:18px auto 0;max-width:620px;background:var(--rojo-bg);color:#7a1712;
+    border:1px solid #efc2bd;border-radius:10px;padding:10px 14px;text-align:left;font-size:12px;
+  }
+
+  /* ── Editor ───────────────────────────────────────────────── */
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .search{position:relative;flex:1;min-width:240px}
+  .search input{
+    width:100%;padding:9px 12px 9px 34px;border:1px solid var(--borde);
+    border-radius:10px;background:#fff;outline:none;
+  }
+  .search input:focus{border-color:var(--verde-med);box-shadow:0 0 0 3px rgba(74,135,48,.12)}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.45}
+  select{
+    padding:9px 10px;border:1px solid var(--borde);border-radius:10px;background:#fff;
+    outline:none;cursor:pointer;max-width:260px;
+  }
+  select:focus{border-color:var(--verde-med)}
+  .contador{margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap}
+
+  .pilares{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .pilar-chip{
+    background:#fff;border:1px solid var(--borde);border-radius:11px;padding:7px 13px;
+    display:flex;align-items:center;gap:9px;box-shadow:0 1px 2px rgba(0,0,0,.03);
+  }
+  .pilar-chip .dot{width:9px;height:9px;border-radius:50%;background:var(--verde-med)}
+  .pilar-chip b{font-size:13px}
+  .pilar-chip span{color:var(--muted);font-size:11px}
+  .pilar-chip.ap .dot{background:#4a8730}
+  .pilar-chip.es .dot{background:#2c7da0}
+  .pilar-chip.mv .dot{background:#b8862b}
+
+  .leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:-4px 0 12px}
+  .leyenda i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+
+  /* ── Tabla ────────────────────────────────────────────────── */
+  .table-wrap{
+    background:#fff;border:1px solid var(--borde);border-radius:14px;overflow:auto;
+    box-shadow:var(--sombra);max-height:calc(100vh - 245px);
+  }
+  table{width:100%;border-collapse:separate;border-spacing:0;min-width:1040px}
+  thead th{
+    position:sticky;top:0;z-index:5;background:#f6f9f3;text-align:left;
+    font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+    padding:10px 10px;border-bottom:1px solid var(--borde);font-weight:700;white-space:nowrap;
+  }
+  thead th:nth-child(1){padding-left:14px}
+  tbody td{padding:7px 10px;border-bottom:1px solid #edf1ea;vertical-align:top}
+  tbody tr:not(.group):hover{background:#fbfdf9}
+  tbody tr.changed{background:#fffdf3}
+  tbody tr.changed:hover{background:#fffbe8}
+  tbody tr.changed td:first-child{box-shadow:inset 3px 0 0 #d9a400}
+
+  tr.group td{
+    background:linear-gradient(90deg,#eaf1e3,#f6f9f3 70%);
+    border-bottom:1px solid var(--borde);border-top:1px solid var(--borde);
+    padding:9px 14px;position:sticky;z-index:3;
+  }
+  tr.group:first-child td{border-top:none}
+  .g-info{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .g-title{font-weight:700;color:var(--verde-osc);font-size:12.5px}
+  .g-meta{font-size:11px;color:var(--muted)}
+  .g-meta b{color:var(--verde)}
+  .g-bar{flex:1;min-width:90px;max-width:220px;height:5px;background:#dde7d5;border-radius:99px;overflow:hidden}
+  .g-bar i{display:block;height:100%;background:var(--verde-med);border-radius:99px;transition:width .25s}
+
+  .c-ind{width:30%;min-width:230px}
+  .ind-name{font-weight:600;font-size:12.5px;line-height:1.35;color:#1f2d18}
+  .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px;align-items:center}
+  .badge{font-size:9.5px;padding:1px 7px;border-radius:99px;background:#eef2ea;color:#5c6b52;white-space:nowrap}
+  .badge.pilar{background:#e8f0e4;color:#3c6b2a}
+  .badge.tipo{background:#f2efe6;color:#7a6a45}
+  .info-btn{
+    border:none;background:none;cursor:pointer;color:#8a9a80;font-size:11px;padding:0 2px;
+    text-decoration:underline dotted;
+  }
+  .info-btn:hover{color:var(--verde)}
+  .c-resp{width:11%;min-width:92px;font-size:11.5px;color:#4b5a42}
+  .c-meta{width:10%;min-width:86px;font-size:11px;color:var(--muted)}
+  .c-estado{width:21%;min-width:170px}
+  .c-avance{width:12%;min-width:105px}
+  .c-obs{width:16%;min-width:170px}
+
+  input.in-estado,textarea.in-obs{
+    width:100%;border:1px solid #dfe6d9;border-radius:7px;padding:6px 8px;
+    background:#fcfdfb;outline:none;transition:.12s;
+  }
+  input.in-estado:focus,textarea.in-obs:focus,input.in-avance:focus{
+    border-color:var(--verde-med);background:#fff;box-shadow:0 0 0 3px rgba(74,135,48,.10);
+  }
+  textarea.in-obs{resize:vertical;min-height:31px;max-height:160px;line-height:1.4;font-size:12px}
+  .av{display:flex;align-items:center;gap:3px}
+  input.in-avance{
+    width:58px;border:1px solid #dfe6d9;border-radius:7px;padding:6px 4px 6px 7px;
+    background:#fcfdfb;outline:none;font-weight:700;text-align:right;
+  }
+  input.in-avance::-webkit-outer-spin-button,input.in-avance::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input.in-avance[type=number]{-moz-appearance:textfield;appearance:textfield}
+  .av em{font-style:normal;color:var(--muted);font-size:11px}
+  .bar{height:4px;background:#e5eae1;border-radius:99px;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;transition:width .2s;background:var(--sin)}
+  tr[data-sema=verde] .bar i{background:var(--ok)}
+  tr[data-sema=amarillo] .bar i{background:#d3a017}
+  tr[data-sema=rojo] .bar i{background:var(--rojo)}
+  tr[data-sema=verde] input.in-avance{color:var(--ok)}
+  tr[data-sema=amarillo] input.in-avance{color:var(--amar)}
+  tr[data-sema=rojo] input.in-avance{color:var(--rojo)}
+  tr[data-sema=verde]{box-shadow:inset 0 0 0 0 transparent}
+  .sema-pill{display:inline-block;font-size:9px;padding:1px 6px;border-radius:99px;margin-top:3px}
+  tr[data-sema=verde] .sema-pill{background:var(--ok-bg);color:var(--ok)}
+  tr[data-sema=amarillo] .sema-pill{background:var(--amar-bg);color:var(--amar)}
+  tr[data-sema=rojo] .sema-pill{background:var(--rojo-bg);color:var(--rojo)}
+  tr[data-sema=sin] .sema-pill{background:var(--sin-bg);color:var(--sin)}
+
+  .foot{
+    margin-top:18px;background:#fff;border:1px solid var(--borde);border-radius:14px;
+    padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.03);
+  }
+  .foot h3{margin:0 0 4px;font-size:13px;color:var(--verde-osc)}
+  .foot p{margin:0 0 8px;font-size:12px;color:#485740}
+  .cmd{
+    display:flex;align-items:center;gap:8px;background:#0f1a0b;color:#d9ebc9;
+    border-radius:10px;padding:9px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;overflow:auto;
+  }
+  .cmd code{flex:1;white-space:nowrap}
+  .cmd button{
+    border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;
+    border-radius:7px;padding:4px 9px;font-size:11px;cursor:pointer;white-space:nowrap;
+  }
+  .cmd button:hover{background:rgba(255,255,255,.18)}
+  .muted{color:var(--muted);font-size:11px}
+  .link{color:var(--verde);text-decoration:underline;cursor:pointer}
+  .link:hover{color:var(--verde-osc)}
+
+  /* ── Toast ────────────────────────────────────────────────── */
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
+    background:#1f2d18;color:#fff;padding:10px 18px;border-radius:10px;font-size:12.5px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:100;box-shadow:0 8px 30px rgba(0,0,0,.25);
+    max-width:90vw;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:#8f1d16}
+
+  /* ── Modal ────────────────────────────────────────────────── */
+  .modal{position:fixed;inset:0;background:rgba(15,26,11,.55);z-index:90;display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal-card{
+    background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:85vh;overflow:auto;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);
+  }
+  .modal-head{padding:18px 22px 0;display:flex;justify-content:space-between;gap:12px}
+  .modal-head h3{margin:0;font-size:15px;color:var(--verde-osc);line-height:1.3}
+  .modal-head button{border:none;background:#eef2ea;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:16px;line-height:1;color:#4b5a42}
+  .modal-body{padding:14px 22px 22px}
+  .modal-body dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:12px}
+  .modal-body dt{color:var(--muted);white-space:nowrap}
+  .modal-body dd{margin:0}
+  .modal-body .desc{margin-top:12px;background:#f7faf4;border:1px solid var(--borde);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.55}
+
+  @media (max-width:900px){
+    .app-header{padding:10px 14px;gap:10px}
+    .kpis{order:3;width:100%;justify-content:space-between;gap:6px}
+    .brand p{max-width:200px}
+    main{padding:14px}
+    .table-wrap{max-height:none}
+    .c-meta{display:none}
+  }
+  @media print{
+    .app-header,.toolbar,.foot,.draft-bar,.actions{display:none}
+    .table-wrap{max-height:none;box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <img src="logomosaico.png" alt="Mosaico Sierras de Ambato" onerror="this.remove()">
+    <div>
+      <h1>Carga de indicadores</h1>
+      <p id="fileInfo">Cargá la planilla mensual para empezar</p>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="actions">
+    <button class="btn primary" id="btnReporte" disabled title="Genera el informe Word con los datos que ves en pantalla">Generar reporte Word</button>
+    <button class="btn" id="btnGuardar" disabled title="Guarda el .xlsx conservando el formato original">Guardar planilla</button>
+    <button class="btn" id="btnAbrir" title="Cargar otra planilla">Abrir otra</button>
+  </div>
+</header>
+
+<div class="draft-bar hidden" id="draftBar">
+  <span>Hay cambios sin guardar de una sesión anterior (<b id="draftFecha"></b>).</span>
+  <span class="spacer"></span>
+  <button class="btn small" id="btnRestaurar" style="background:#8a6500;border-color:#8a6500;color:#fff">Restaurar cambios</button>
+  <button class="btn ghost small" id="btnIgnorar">Descartar borrador</button>
+</div>
+
+<main>
+  <section class="empty" id="empty">
+    <h2>Cargá la planilla de indicadores</h2>
+    <p>Arrastrá el archivo <b>.xlsx</b> acá o elegilo desde tu computadora. Después podés completar
+       <b>Estado</b>, <b>Avance %</b> y <b>Observaciones</b> de los 50 indicadores de forma rápida.</p>
+    <button class="btn primary" id="btnPick" style="padding:11px 20px;font-size:13px">Elegir planilla .xlsx</button>
+    <small>El archivo no se sube a internet: se procesa íntegramente en tu navegador.</small>
+    <div class="error hidden" id="msgError"></div>
+  </section>
+
+  <section class="hidden" id="editor">
+    <div class="toolbar">
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Buscar indicador, responsable, estado…" autocomplete="off">
+      </div>
+      <select id="fEje" aria-label="Filtrar por eje"><option value="">Todos los ejes</option></select>
+      <select id="fSema" aria-label="Filtrar por semáforo">
+        <option value="">Todos los estados</option>
+        <option value="sin">Sin dato</option>
+        <option value="rojo">Rojo (&lt; 40%)</option>
+        <option value="amarillo">Amarillo (40–74%)</option>
+        <option value="verde">Verde (≥ 75%)</option>
+      </select>
+      <span class="contador" id="contador"></span>
+      <button class="btn ghost small" id="btnDescartar" title="Volver a los valores del archivo">Descartar cambios</button>
+    </div>
+
+    <div class="pilares" id="pilares"></div>
+
+    <div class="leyenda">
+      <span><i style="background:var(--ok)"></i>Verde: ≥ 75%</span>
+      <span><i style="background:#d3a017"></i>Amarillo: 40–74%</span>
+      <span><i style="background:var(--rojo)"></i>Rojo: &lt; 40%</span>
+      <span><i style="background:#b9c2b6"></i>Sin dato: avance vacío</span>
+    </div>
+
+    <div class="table-wrap">
+      <table id="tabla">
+        <thead>
+          <tr>
+            <th>Indicador</th>
+            <th>Responsable</th>
+            <th>Meta 2026</th>
+            <th>Estado</th>
+            <th>Avance %</th>
+            <th>Observaciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="foot" id="foot">
+      <div id="footServidor" class="hidden">
+        <h3>Generar el informe</h3>
+        <p>El botón <b>Generar reporte Word</b> crea el documento con los datos que ves en pantalla y lo descarga.
+           También queda guardado en la carpeta <code>Reportes/</code>.</p>
+        <p class="muted">No hace falta guardar la planilla antes: el informe usa los valores actuales del formulario.
+           Si querés conservar los cambios en el Excel, usá <b>Guardar planilla</b>.</p>
+        <p class="muted">Servidor local activo · <a href="#" class="link" id="btnDetener">Detener servidor</a></p>
+      </div>
+      <div id="footLocal">
+        <h3>Cómo se genera el informe</h3>
+        <p>El botón <b>Generar reporte Word</b> arma el documento <b>dentro de tu navegador</b>, con los datos que ves en pantalla.
+           La primera vez descarga el motor de Python (unos 20&nbsp;MB) y tarda un poco más; después queda en caché y funciona sin conexión.</p>
+        <p class="muted">No hace falta instalar nada ni iniciar un servidor. La planilla y los datos <b>no se suben a internet</b>:
+           todo el procesamiento ocurre en tu equipo.</p>
+        <div id="footArchivoLocal" class="hidden">
+          <p class="muted">Estás abriendo la página como archivo suelto y el navegador bloquea la lectura de los archivos auxiliares.
+             Abrila desde el sitio publicado o con el acceso directo <b>“Generar reporte de indicadores”</b> del escritorio.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal hidden" id="modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="mTitulo"></h3>
+      <button id="mCerrar" title="Cerrar">×</button>
+    </div>
+    <div class="modal-body">
+      <dl id="mDatos"></dl>
+      <div class="desc" id="mDesc"></div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".xlsx" hidden>
+
+<script src="vendor/xlsx-populate.min.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  /* ── Configuración ──────────────────────────────────────── */
+  const VERDE = 75;
+  const AMARILLO = 40;
+  const DRAFT_KEY = "carga_indicadores_draft_v1";
+
+  const PILARES = {
+    "Inventarios de biodiversidad realizados en las reservas": "Especies",
+    "Especies y hábitats prioritarios identificados y mapeados": "Especies",
+    "Información de las reservas cargada en el sistema": "Áreas protegidas",
+    "Convenios con universidades activos": "Especies",
+    "Avance hacia la protección de la especie endémica del Salar de Pipanaco": "Especies",
+    "Sitios de monitoreo de biodiversidad con campañas regulares": "Especies",
+    "Carbono almacenado en las áreas protegidas del mosaico": "Especies",
+    "Calidad del agua en arroyos y ríos de las cuencas prioritarias": "Especies",
+    "Reservas que tienen senderos definidos y habilitados para visitantes": "Áreas protegidas",
+    "Señalética colocada en las reservas": "Áreas protegidas",
+    "Infraestructura básica construida en las reservas": "Áreas protegidas",
+    "Guardianes ambientales formados y trabajando activamente": "Áreas protegidas",
+    "Hectáreas bajo conservación con manejo activo": "Áreas protegidas",
+    "Hectáreas en restauración ecológica": "Especies",
+    "Incendios ocurridos dentro de las reservas del mosaico": "Áreas protegidas",
+    "Productores y emprendedores adoptando prácticas sostenibles": "Medios de vida sostenibles",
+    "Ingresos generados por turismo y producción sostenible": "Medios de vida sostenibles",
+    "Visitantes que recorren las reservas (turismo de naturaleza)": "Medios de vida sostenibles",
+    "Participación de la comunidad en actividades del programa": "Medios de vida sostenibles",
+    "Espacios de participación donde la comunidad puede opinar y decidir": "Áreas protegidas",
+    "Grupos 'Amigos de las Reservas' formados y activos": "Medios de vida sostenibles",
+    "Voluntarios participando activamente en conservación": "Medios de vida sostenibles",
+    "Participación de mujeres en roles de decisión del programa": "Medios de vida sostenibles",
+    "Jóvenes participando en el programa": "Medios de vida sostenibles",
+    "Satisfacción de la comunidad con el programa": "Medios de vida sostenibles",
+    "Actividades de educación ambiental realizadas": "Medios de vida sostenibles",
+    "Conflictos territoriales o ambientales atendidos por el programa": "Áreas protegidas",
+    "Escuelas y universidades que participan del programa": "Medios de vida sostenibles",
+    "Plan de comunicación funcionando": "Medios de vida sostenibles",
+    "Personas alcanzadas por las comunicaciones del programa": "Medios de vida sostenibles",
+    "Eventos públicos de difusión realizados": "Medios de vida sostenibles",
+    "Apariciones en medios de comunicación": "Medios de vida sostenibles",
+    "Reconocimiento del modelo mosaico en políticas públicas provinciales": "Áreas protegidas",
+    "Materiales de comunicación y educación producidos": "Medios de vida sostenibles",
+    "Acuerdos con medios de comunicación locales": "Medios de vida sostenibles",
+    "Seguidores en redes sociales del programa": "Medios de vida sostenibles",
+    "Reservas municipales creadas por ordenanza": "Áreas protegidas",
+    "Reservas con plan de gestión aprobado y vigente": "Áreas protegidas",
+    "Municipios con personal capacitado en gestión de áreas protegidas": "Áreas protegidas",
+    "Agentes municipales formados por el programa": "Áreas protegidas",
+    "Financiamiento asegurado para sostener el mosaico": "Áreas protegidas",
+    "Presupuesto del programa ejecutado vs planificado": "Áreas protegidas",
+    "Aporte de municipios y contrapartes locales al programa": "Áreas protegidas",
+    "Recursos obtenidos de nuevas fuentes de financiamiento": "Áreas protegidas",
+    "Empleos verdes generados por el programa": "Medios de vida sostenibles",
+    "Reuniones de articulación con provincia y nación": "Áreas protegidas",
+    "Jurisdicciones del programa que ya están implementando el mosaico": "Áreas protegidas",
+    "Sistemas de monitoreo y alerta temprana funcionando": "Especies",
+    "Controles y fiscalizaciones realizadas en las reservas": "Áreas protegidas",
+    "Planes de manejo hechos con participación de la comunidad": "Áreas protegidas"
+  };
+
+  /* ── Utilidades ─────────────────────────────────────────── */
+  const $ = s => document.querySelector(s);
+  const norm = s => String(s ?? "")
+    .toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+  const txt = v => v == null ? "" : String(v).trim();
+  const num = v => {
+    if (v == null || v === "") return null;
+    const n = Number(String(v).replace("%", "").replace(",", ".").trim());
+    return Number.isFinite(n) ? n : null;
+  };
+  const clamp = n => Math.max(0, Math.min(100, n));
+  const fmt = n => n == null ? "—" : Math.round(n) + "%";
+
+  function semaforo(v) {
+    const n = num(v);
+    if (n == null) return "sin";
+    if (n >= VERDE) return "verde";
+    if (n >= AMARILLO) return "amarillo";
+    return "rojo";
+  }
+
+  function pilarDe(nombre) {
+    if (PILARES[nombre]) return PILARES[nombre];
+    const s = norm(nombre);
+    if (/especie|biodivers|monitoreo|calidad del agua|carbono|restaura|pipanaco/.test(s)) return "Especies";
+    if (/product|turism|ingreso|empleo|mujer|joven|comunidad|educaci|comunic|voluntari|satisfacc|escuela|amigos|redes/.test(s)) return "Medios de vida sostenibles";
+    return "Áreas protegidas";
+  }
+
+  function hashBytes(buf) {
+    const a = new Uint8Array(buf);
+    let h = 5381;
+    for (let i = 0; i < a.length; i++) h = ((h << 5) + h + a[i]) | 0;
+    return (h >>> 0).toString(16);
+  }
+
+  function stats(list) {
+    let sum = 0, n = 0;
+    const c = { verde:0, amarillo:0, rojo:0, sin:0 };
+    for (const r of list) {
+      const s = semaforo(r.avance);
+      c[s]++;
+      const v = num(r.avance);
+      if (v != null) { sum += clamp(v); n++; }
+    }
+    return { avance: n ? sum / n : null, n, total: list.length, ...c };
+  }
+
+  /* ── Estado global ──────────────────────────────────────── */
+  const S = {
+    wb:null, ws:null, file:null, cols:null,
+    rows:[], grupos:[], dirty:false, sig:"", saving:false,
+    servidor:false, generando:false, progreso:"",
+    pyodide:null, pyCargando:null, recursos:null
+  };
+
+  let draftTimer = 0;
+
+  /* ── Carga del archivo ──────────────────────────────────── */
+  async function cargarArchivo(file) {
+    ocultarError();
+    if (!file) return;
+    if (!/\.xlsx$/i.test(file.name)) {
+      mostrarError("El archivo debe ser .xlsx (no .xls ni .csv).");
+      return;
+    }
+    try {
+      const buf = await file.arrayBuffer();
+      if (!window.XlsxPopulate) throw new Error("No se pudo cargar la librería de Excel. Verificá que exista la carpeta vendor/.");
+      const wb = await XlsxPopulate.fromDataAsync(buf);
+      const ws = wb.sheet("Indicadores");
+      if (!ws) throw new Error('La planilla no tiene una hoja llamada "Indicadores".');
+
+      const cols = mapearColumnas(ws);
+      if (!cols) throw new Error('No se encontraron las columnas "Indicador", "Estado" y "Avance" en la hoja Indicadores.');
+
+      S.wb = wb; S.ws = ws; S.file = file; S.cols = cols;
+      S.sig = `${file.name}|${file.size}|${hashBytes(buf)}`;
+      S.rows = leerFilas(ws, cols);
+      S.dirty = false;
+
+      if (!S.rows.length) throw new Error("No se encontraron indicadores cargados en la planilla.");
+
+      // grupos por eje, conservando el orden
+      const orden = [];
+      const mapa = new Map();
+      for (const r of S.rows) {
+        if (!mapa.has(r.eje)) { mapa.set(r.eje, []); orden.push(r.eje); }
+        mapa.get(r.eje).push(r);
+      }
+      S.grupos = orden.map(eje => ({ eje, filas: mapa.get(eje) }));
+
+      // UI
+      $("#empty").classList.add("hidden");
+      $("#editor").classList.remove("hidden");
+      $("#btnGuardar").disabled = false;
+      $("#btnReporte").disabled = false;
+      $("#fileInfo").textContent = file.name;
+      $("#fileInfo").title = file.name;
+      armarFiltroEjes();
+      renderTabla();
+      actualizarUI(true);
+      revisarBorrador();
+      actualizarBotonGuardar();
+    } catch (err) {
+      console.error(err);
+      mostrarError("No se pudo abrir la planilla: " + (err.message || err));
+      $("#empty").classList.remove("hidden");
+      $("#editor").classList.add("hidden");
+      $("#btnGuardar").disabled = true;
+      $("#btnReporte").disabled = true;
+    }
+  }
+
+  function mapearColumnas(ws) {
+    for (let r = 1; r <= 20; r++) {
+      const m = {};
+      for (let c = 1; c <= 40; c++) {
+        const v = ws.cell(r, c).value();
+        if (v == null) continue;
+        const n = norm(v);
+        if (n === "indicador") m.indicador = c;
+        else if (n.startsWith("eje")) m.eje = c;
+        else if (n.startsWith("tipo")) m.tipo = c;
+        else if (n.startsWith("descripcion")) m.desc = c;
+        else if (n.startsWith("linea de base")) m.lb = c;
+        else if (n.startsWith("meta 2026")) m.m26 = c;
+        else if (n.startsWith("meta 2027")) m.m27 = c;
+        else if (n.startsWith("meta 2028")) m.m28 = c;
+        else if (n.startsWith("responsable")) m.resp = c;
+        else if (n.startsWith("frecuencia")) m.frec = c;
+        else if (n.startsWith("estado")) m.estado = c;
+        else if (n.startsWith("avance")) m.avance = c;
+        else if (n.startsWith("observacion")) m.obs = c;
+      }
+      if (m.indicador && m.estado && m.avance) { m.headerRow = r; return m; }
+    }
+    return null;
+  }
+
+  function leerFilas(ws, cols) {
+    const get = (r, c) => c ? ws.cell(r, c).value() : null;
+    const rows = [];
+    let last = cols.headerRow;
+    for (let r = cols.headerRow + 1; r <= cols.headerRow + 400; r++) {
+      const nombre = txt(get(r, cols.indicador));
+      if (nombre) last = r;
+      if (r - last > 10 && rows.length) break;
+    }
+    for (let r = cols.headerRow + 1; r <= last; r++) {
+      const nombre = txt(get(r, cols.indicador));
+      if (!nombre) continue;
+      const eje = txt(get(r, cols.eje)) || "Sin eje";
+      const mEje = eje.match(/eje\s*(\d+)/i);
+      const avance = num(get(r, cols.avance));
+      const row = {
+        idx: rows.length,
+        rowNum: r,
+        eje,
+        ejeNum: mEje ? Number(mEje[1]) : 99,
+        indicador: nombre,
+        tipo: txt(get(r, cols.tipo)),
+        desc: txt(get(r, cols.desc)),
+        lb: txt(get(r, cols.lb)),
+        m26: txt(get(r, cols.m26)),
+        m27: txt(get(r, cols.m27)),
+        m28: txt(get(r, cols.m28)),
+        resp: txt(get(r, cols.resp)),
+        frec: txt(get(r, cols.frec)),
+        estado: txt(get(r, cols.estado)),
+        avance: avance == null ? "" : String(avance),
+        obs: txt(get(r, cols.obs)),
+        pilar: pilarDe(nombre)
+      };
+      row.orig = { e: row.estado, a: row.avance, o: row.obs };
+      rows.push(row);
+    }
+    rows.sort((a, b) => a.rowNum - b.rowNum);
+    rows.forEach((r, i) => r.idx = i);
+    return rows;
+  }
+
+  /* ── Render ─────────────────────────────────────────────── */
+  function renderTabla() {
+    const tbody = $("#tbody");
+    const html = [];
+    for (const g of S.grupos) {
+      const corto = (g.eje.match(/eje\s*\d+/i) || [g.eje])[0];
+      const resto = g.eje.replace(/^eje\s*\d+\s*[:·-]?\s*/i, "");
+      html.push(`<tr class="group" data-eje="${esc(g.eje)}">
+        <td colspan="6"><div class="g-info">
+          <span class="g-title">${esc(corto)}${resto ? " · " + esc(resto) : ""}</span>
+          <span class="g-meta" data-g="${esc(g.eje)}"></span>
+          <span class="g-bar"><i></i></span>
+        </div></td></tr>`);
+      for (const r of g.filas) html.push(filaHTML(r));
+    }
+    tbody.innerHTML = html.join("");
+    for (const r of S.rows) {
+      const tr = tbody.querySelector(`tr[data-idx="${r.idx}"]`);
+      if (tr) refrescarFila(tr, r);
+    }
+    actualizarStatsGrupos();
+    aplicarFiltros();
+  }
+
+  function filaHTML(r) {
+    const p = r.pilar === "Áreas protegidas" ? "AP" : r.pilar === "Especies" ? "ES" : r.pilar === "Medios de vida sostenibles" ? "MV" : "";
+    const badges = [
+      p ? `<span class="badge pilar" title="${esc(r.pilar)}">${p} · ${esc(r.pilar)}</span>` : "",
+      r.tipo ? `<span class="badge tipo">${esc(r.tipo)}</span>` : "",
+      `<button class="info-btn" data-info="${r.idx}" title="Ver descripción y metas">+ info</button>`
+    ].join("");
+    return `<tr data-idx="${r.idx}" data-eje="${esc(r.eje)}">
+      <td class="c-ind">
+        <div class="ind-name">${esc(r.indicador)}</div>
+        <div class="badges">${badges}</div>
+      </td>
+      <td class="c-resp">${esc(r.resp) || '<span class="muted">—</span>'}</td>
+      <td class="c-meta">${esc(r.m26) || '<span class="muted">—</span>'}</td>
+      <td class="c-estado">
+        <input class="in-estado" type="text" value="${esc(r.estado)}" placeholder="¿En qué situación está?" aria-label="Estado de ${esc(r.indicador)}">
+      </td>
+      <td class="c-avance">
+        <div class="av">
+          <input class="in-avance" type="number" min="0" max="100" step="1" inputmode="decimal" value="${esc(r.avance)}" placeholder="—" aria-label="Avance de ${esc(r.indicador)}">
+          <em>%</em>
+        </div>
+        <div class="bar"><i></i></div>
+        <span class="sema-pill"></span>
+      </td>
+      <td class="c-obs">
+        <textarea class="in-obs" rows="1" placeholder="Notas de respaldo…" aria-label="Observaciones de ${esc(r.indicador)}">${esc(r.obs)}</textarea>
+      </td>
+    </tr>`;
+  }
+
+  function refrescarFila(tr, r) {
+    tr.dataset.sema = semaforo(r.avance);
+    const v = num(r.avance);
+    const pct = v == null ? 0 : clamp(v);
+    const bar = tr.querySelector(".bar i");
+    if (bar) bar.style.width = pct + "%";
+    const pill = tr.querySelector(".sema-pill");
+    if (pill) pill.textContent = v == null ? "sin dato" : fmt(pct);
+    const changed = r.estado !== r.orig.e || r.avance !== r.orig.a || r.obs !== r.orig.o;
+    tr.classList.toggle("changed", changed);
+  }
+
+  function armarFiltroEjes() {
+    const sel = $("#fEje");
+    sel.innerHTML = '<option value="">Todos los ejes</option>' +
+      S.grupos.map(g => {
+        const corto = (g.eje.match(/eje\s*\d+/i) || [g.eje])[0];
+        const resto = g.eje.replace(/^eje\s*\d+\s*[:·-]?\s*/i, "");
+        return `<option value="${esc(g.eje)}">${esc(corto)} · ${esc(resto.slice(0, 52))}</option>`;
+      }).join("");
+  }
+
+  function actualizarUI() {
+    pintarKPIs();
+  }
+
+  function pintarKPIs() {
+    const t = stats(S.rows);
+    $("#kpis").innerHTML = `
+      <div class="kpi"><b>${fmt(t.avance)}</b><span>Avance global</span></div>
+      <div class="kpi"><b>${t.n}/${t.total}</b><span>Cobertura</span></div>
+      <div class="kpi ok"><b>${t.verde}</b><span>Verde</span></div>
+      <div class="kpi amar"><b>${t.amarillo}</b><span>Amarillo</span></div>
+      <div class="kpi rojo"><b>${t.rojo}</b><span>Rojo</span></div>
+      <div class="kpi sin"><b>${t.sin}</b><span>Sin dato</span></div>`;
+
+    const orden = ["Áreas protegidas", "Especies", "Medios de vida sostenibles"];
+    $("#pilares").innerHTML = orden.map(p => {
+      const st = stats(S.rows.filter(r => r.pilar === p));
+      const cls = p === "Áreas protegidas" ? "ap" : p === "Especies" ? "es" : "mv";
+      return `<div class="pilar-chip ${cls}"><span class="dot"></span>
+        <b>${fmt(st.avance)}</b><span>${esc(p)} · ${st.n}/${st.total}</span></div>`;
+    }).join("");
+
+    actualizarStatsGrupos();
+    actualizarBotonGuardar();
+  }
+
+  function actualizarStatsGrupos() {
+    for (const g of S.grupos) {
+      const st = stats(g.filas);
+      const el = document.querySelector(`tr.group[data-eje="${cssEsc(g.eje)}"] .g-meta`);
+      if (!el) continue;
+      el.innerHTML = `<b>${fmt(st.avance)}</b> · ${st.n}/${st.total} con dato · ${st.total} indicadores`;
+      const bar = el.parentElement.querySelector(".g-bar i");
+      if (bar) bar.style.width = (st.avance == null ? 0 : clamp(st.avance)) + "%";
+    }
+  }
+
+  function actualizarBotonGuardar() {
+    const b = $("#btnGuardar");
+    b.textContent = S.saving ? "Guardando…" : "Guardar planilla";
+    b.disabled = S.saving || S.generando || !S.wb;
+  }
+
+  function actualizarBotonReporte() {
+    const b = $("#btnReporte");
+    if (!b) return;
+    b.textContent = S.generando ? (S.progreso || "Generando informe…") : "Generar reporte Word";
+    b.disabled = S.generando || S.saving || !S.wb;
+    b.title = S.servidor
+      ? "Genera el .docx con el servidor local (rápido)"
+      : "Genera el .docx dentro del navegador (la primera vez descarga Python)";
+  }
+
+  /* ── Servidor local ─────────────────────────────────────── */
+  async function verificarServidor() {
+    try {
+      const r = await fetch("api/ping", { cache: "no-store" });
+      S.servidor = r.ok && (await r.json()).ok === true;
+    } catch (_) {
+      S.servidor = false;
+    }
+    $("#footServidor").classList.toggle("hidden", !S.servidor);
+    $("#footLocal").classList.toggle("hidden", S.servidor);
+    const local = $("#footArchivoLocal");
+    if (local) local.classList.toggle("hidden", location.protocol !== "file:");
+    actualizarBotonReporte();
+  }
+
+  function aBase64(buf) {
+    const a = new Uint8Array(buf);
+    let s = "";
+    const bloque = 0x8000;
+    for (let i = 0; i < a.length; i += bloque) {
+      s += String.fromCharCode.apply(null, a.subarray(i, i + bloque));
+    }
+    return btoa(s);
+  }
+
+  function descargarBlob(blob, nombre) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  function nombreDesdeRespuesta(resp) {
+    const cd = resp.headers.get("Content-Disposition") || "";
+    const m = cd.match(/filename\*=UTF-8''([^;]+)/i);
+    if (m) { try { return decodeURIComponent(m[1]); } catch (_) { return m[1]; } }
+    const m2 = cd.match(/filename="?([^";]+)"?/i);
+    return m2 ? m2[1] : null;
+  }
+
+  /* ── Generación en el navegador (Pyodide) ───────────────── */
+  const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";
+  const PYODIDE_PAQUETES = ["numpy", "matplotlib", "lxml", "micropip"];
+
+  function cargarScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("No se pudo descargar el motor de Python. Verificá tu conexión a internet."));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function obtenerPython(progreso) {
+    if (S.pyodide) return S.pyodide;
+    if (S.pyCargando) return S.pyCargando;
+
+    S.pyCargando = (async () => {
+      if (!window.loadPyodide) {
+        progreso("Descargando Python…");
+        await cargarScript(PYODIDE_URL);
+      }
+      progreso("Iniciando Python…");
+      const py = await window.loadPyodide();
+      progreso("Cargando librerías…");
+      await py.loadPackage(PYODIDE_PAQUETES);
+      progreso("Instalando Word…");
+      await py.runPythonAsync(
+        'import micropip\nawait micropip.install(["openpyxl", "python-docx"])'
+      );
+      S.pyodide = py;
+      return py;
+    })();
+
+    try {
+      return await S.pyCargando;
+    } finally {
+      S.pyCargando = null;
+    }
+  }
+
+  async function obtenerRecurso(ruta, tipo) {
+    S.recursos = S.recursos || {};
+    if (!S.recursos[ruta]) {
+      const r = await fetch(ruta, { cache: "force-cache" });
+      if (!r.ok) throw new Error(`No se pudo cargar "${ruta}" (${r.status}).`);
+      S.recursos[ruta] = tipo === "json" ? await r.json() : await r.arrayBuffer();
+    }
+    return S.recursos[ruta];
+  }
+
+  async function generarEnNavegador(bytes, nombre, progreso) {
+    const py = await obtenerPython(progreso);
+
+    progreso("Preparando archivos…");
+    const [gen, cfg, logo] = await Promise.all([
+      obtenerRecurso("generar_reporte.py"),
+      obtenerRecurso("config_reporte.json", "json"),
+      obtenerRecurso("logomosaico.png")
+    ]);
+
+    const config = JSON.parse(JSON.stringify(cfg));
+    config.logo = "logomosaico.png";
+
+    const dir = "/home/pyodide/reporte";
+    const seguro = nombre.replace(/[\\/]/g, "_");
+    py.FS.mkdirTree(dir + "/Reportes");
+    py.FS.mkdirTree("/tmp/opencode");
+    py.FS.writeFile(dir + "/generar_reporte.py", new Uint8Array(gen));
+    py.FS.writeFile(dir + "/config_reporte.json", new TextEncoder().encode(JSON.stringify(config)));
+    py.FS.writeFile(dir + "/logomosaico.png", new Uint8Array(logo));
+    py.FS.writeFile(dir + "/" + seguro, new Uint8Array(bytes));
+
+    progreso("Generando informe…");
+    const salida = await py.runPythonAsync(`
+import base64, glob, json, os, pathlib, runpy, sys
+os.chdir(${JSON.stringify(dir)})
+for f in glob.glob("Reportes/*.docx"):
+    os.remove(f)
+sys.argv = ["generar_reporte.py", "--archivo", ${JSON.stringify(seguro)}]
+runpy.run_path("generar_reporte.py", run_name="__main__")
+docx = glob.glob("Reportes/*.docx")[0]
+json.dumps({"nombre": os.path.basename(docx), "b64": base64.b64encode(pathlib.Path(docx).read_bytes()).decode()})
+`);
+
+    const info = JSON.parse(salida);
+    const bin = atob(info.b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return {
+      blob: new Blob([arr], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      }),
+      nombre: info.nombre
+    };
+  }
+
+  /* ── Edición ────────────────────────────────────────────── */
+  $("#tbody").addEventListener("input", e => {
+    const tr = e.target.closest("tr[data-idx]");
+    if (!tr) return;
+    const r = S.rows[Number(tr.dataset.idx)];
+    if (!r) return;
+
+    if (e.target.classList.contains("in-estado")) r.estado = e.target.value;
+    else if (e.target.classList.contains("in-avance")) r.avance = e.target.value;
+    else if (e.target.classList.contains("in-obs")) { r.obs = e.target.value; autoGrow(e.target); }
+
+    S.dirty = true;
+    refrescarFila(tr, r);
+    actualizarUI();
+    programarBorrador();
+  });
+
+  $("#tbody").addEventListener("click", e => {
+    const b = e.target.closest("[data-info]");
+    if (b) abrirInfo(Number(b.dataset.info));
+  });
+
+  $("#tbody").addEventListener("blur", e => {
+    if (e.target.classList.contains("in-avance")) {
+      const v = num(e.target.value);
+      if (v != null) e.target.value = String(clamp(v));
+      const tr = e.target.closest("tr[data-idx]");
+      const r = S.rows[Number(tr.dataset.idx)];
+      r.avance = e.target.value;
+      refrescarFila(tr, r);
+      actualizarUI();
+      programarBorrador();
+    }
+  }, true);
+
+  function autoGrow(t) {
+    t.style.height = "auto";
+    t.style.height = Math.min(t.scrollHeight, 160) + "px";
+  }
+
+  /* ── Filtros ────────────────────────────────────────────── */
+  ["#q", "#fEje", "#fSema"].forEach(sel => {
+    $(sel).addEventListener("input", aplicarFiltros);
+    $(sel).addEventListener("change", aplicarFiltros);
+  });
+
+  function aplicarFiltros() {
+    if (!S.rows.length) return;
+    const q = norm($("#q").value);
+    const eje = $("#fEje").value;
+    const sem = $("#fSema").value;
+    let vis = 0;
+    const tbody = $("#tbody");
+
+    for (const r of S.rows) {
+      const tr = tbody.querySelector(`tr[data-idx="${r.idx}"]`);
+      if (!tr) continue;
+      const texto = norm([r.indicador, r.resp, r.estado, r.obs, r.pilar, r.desc].join(" "));
+      const okQ = !q || q.split(" ").every(t => texto.includes(t));
+      const okE = !eje || r.eje === eje;
+      const okS = !sem || semaforo(r.avance) === sem;
+      const show = okQ && okE && okS;
+      tr.classList.toggle("hidden", !show);
+      if (show) vis++;
+    }
+
+    for (const g of S.grupos) {
+      const gtr = tbody.querySelector(`tr.group[data-eje="${cssEsc(g.eje)}"]`);
+      if (!gtr) continue;
+      const alguno = g.filas.some(r => {
+        const tr = tbody.querySelector(`tr[data-idx="${r.idx}"]`);
+        return tr && !tr.classList.contains("hidden");
+      });
+      gtr.classList.toggle("hidden", !alguno);
+    }
+
+    $("#contador").textContent = vis === S.rows.length
+      ? `${S.rows.length} indicadores`
+      : `Mostrando ${vis} de ${S.rows.length}`;
+  }
+
+  function cssEsc(s) {
+    return (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/["\\]/g, "\\$&");
+  }
+
+  /* ── Cambios al libro ───────────────────────────────────── */
+  function aplicarCambiosAlWorkbook() {
+    const { ws, cols, rows } = S;
+    // Se escriben las tres columnas en todas las filas: así el libro en memoria
+    // siempre refleja lo que se ve en pantalla (aunque se haya descartado o
+    // revertido un cambio después de generar un informe).
+    for (const r of rows) {
+      ws.cell(r.rowNum, cols.estado).value(r.estado.trim() ? r.estado : null);
+      ws.cell(r.rowNum, cols.avance).value(r.avance === "" ? null : clamp(Number(r.avance)));
+      ws.cell(r.rowNum, cols.obs).value(r.obs.trim() ? r.obs : null);
+    }
+  }
+
+  /* ── Guardar ────────────────────────────────────────────── */
+  $("#btnGuardar").addEventListener("click", guardar);
+
+  async function guardar() {
+    if (!S.wb || S.saving || S.generando) return;
+    S.saving = true;
+    actualizarBotonGuardar();
+    actualizarBotonReporte();
+    try {
+      aplicarCambiosAlWorkbook();
+      const blob = await S.wb.outputAsync("blob");
+      const guardado = await escribirArchivo(blob, S.file.name);
+      if (!guardado) return; // usuario canceló
+
+      for (const r of rows) r.orig = { e: r.estado, a: r.avance, o: r.obs };
+      S.dirty = false;
+      localStorage.removeItem(DRAFT_KEY);
+      $("#draftBar").classList.add("hidden");
+      for (const r of rows) {
+        const tr = $("#tbody").querySelector(`tr[data-idx="${r.idx}"]`);
+        if (tr) refrescarFila(tr, r);
+      }
+      toast("Planilla guardada correctamente.");
+    } catch (err) {
+      console.error(err);
+      if (err && err.name === "AbortError") return;
+      toast("No se pudo guardar: " + (err.message || err), true);
+    } finally {
+      S.saving = false;
+      actualizarBotonGuardar();
+      actualizarBotonReporte();
+    }
+  }
+
+  /* ── Generar informe Word ───────────────────────────────── */
+  $("#btnReporte").addEventListener("click", generarReporte);
+
+  async function generarReporte() {
+    if (!S.wb || S.generando || S.saving) return;
+
+    const progreso = texto => {
+      S.progreso = texto;
+      actualizarBotonReporte();
+    };
+
+    S.generando = true;
+    S.progreso = "Preparando planilla…";
+    actualizarBotonReporte();
+    actualizarBotonGuardar();
+    try {
+      if (location.protocol === "file:") {
+        throw new Error("Esta página está abierta como archivo local y el navegador bloquea los archivos auxiliares. " +
+          "Abrila con el acceso directo del escritorio o desde el sitio publicado.");
+      }
+
+      aplicarCambiosAlWorkbook();
+      const blob = await S.wb.outputAsync("blob");
+      const buf = await blob.arrayBuffer();
+      const nombrePlanilla = S.file ? S.file.name : "planilla.xlsx";
+
+      progreso("Buscando servidor…");
+      await verificarServidor();
+
+      let docx, nombre;
+      if (S.servidor) {
+        // Servidor local: más rápido y funciona sin internet.
+        progreso("Generando informe…");
+        const resp = await fetch("api/generar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nombre: nombrePlanilla, xlsx: aBase64(buf) })
+        });
+
+        if (!resp.ok) {
+          let msg = "No se pudo generar el informe.";
+          try {
+            const j = await resp.json();
+            if (j && j.error) msg = j.error;
+          } catch (_) { /* respuesta sin JSON */ }
+          throw new Error(msg);
+        }
+
+        docx = await resp.blob();
+        nombre = nombreDesdeRespuesta(resp) || "Reporte_Mensual_Indicadores.docx";
+      } else {
+        // Sin servidor: se ejecuta el generador dentro del navegador (Pyodide).
+        const r = await generarEnNavegador(buf, nombrePlanilla, progreso);
+        docx = r.blob;
+        nombre = r.nombre;
+      }
+
+      progreso("Descargando…");
+      descargarBlob(docx, nombre);
+      toast("Informe generado: " + nombre);
+    } catch (err) {
+      console.error(err);
+      toast("No se pudo generar el informe: " + (err.message || err), true);
+    } finally {
+      S.generando = false;
+      S.progreso = "";
+      actualizarBotonReporte();
+      actualizarBotonGuardar();
+    }
+  }
+
+  async function escribirArchivo(blob, nombre) {
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: nombre,
+          types: [{
+            description: "Planilla de Excel",
+            accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] }
+          }]
+        });
+        const w = await handle.createWritable();
+        await w.write(blob);
+        await w.close();
+        return true;
+      } catch (err) {
+        if (err && err.name === "AbortError") return false;
+        console.warn("showSaveFilePicker falló, se usa descarga:", err);
+      }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    return true;
+  }
+
+  /* ── Borrador (localStorage) ────────────────────────────── */
+  function programarBorrador() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(guardarBorrador, 500);
+  }
+
+  function guardarBorrador() {
+    if (!S.file) return;
+    try {
+      const values = {};
+      for (const r of S.rows) {
+        if (r.estado !== r.orig.e || r.avance !== r.orig.a || r.obs !== r.orig.o) {
+          values[r.indicador] = { e: r.estado, a: r.avance, o: r.obs };
+        }
+      }
+      if (!Object.keys(values).length) { localStorage.removeItem(DRAFT_KEY); return; }
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        sig: S.sig, savedAt: Date.now(), values
+      }));
+    } catch (_) { /* sin almacenamiento */ }
+  }
+
+  function revisarBorrador() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.sig !== S.sig || !d.values || !Object.keys(d.values).length) return;
+      $("#draftFecha").textContent = new Date(d.savedAt).toLocaleString("es-AR", {
+        day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+      });
+      $("#draftBar").classList.remove("hidden");
+    } catch (_) { /* ignorar */ }
+  }
+
+  $("#btnRestaurar").addEventListener("click", () => {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY));
+      if (!d || d.sig !== S.sig) return;
+      for (const r of S.rows) {
+        const v = d.values[r.indicador];
+        if (v) { r.estado = v.e ?? ""; r.avance = v.a ?? ""; r.obs = v.o ?? ""; }
+        const tr = $("#tbody").querySelector(`tr[data-idx="${r.idx}"]`);
+        if (tr) {
+          tr.querySelector(".in-estado").value = r.estado;
+          tr.querySelector(".in-avance").value = r.avance;
+          const ta = tr.querySelector(".in-obs");
+          ta.value = r.obs; autoGrow(ta);
+          refrescarFila(tr, r);
+        }
+      }
+      S.dirty = true;
+      $("#draftBar").classList.add("hidden");
+      pintarKPIs();
+      toast("Cambios restaurados. Acordate de guardar la planilla.");
+    } catch (_) { /* ignorar */ }
+  });
+
+  $("#btnIgnorar").addEventListener("click", () => {
+    localStorage.removeItem(DRAFT_KEY);
+    $("#draftBar").classList.add("hidden");
+  });
+
+  /* ── Descartar cambios ──────────────────────────────────── */
+  $("#btnDescartar").addEventListener("click", () => {
+    if (!S.rows.length) return;
+    if (!confirm("¿Volver a los valores del archivo? Se pierden los cambios sin guardar.")) return;
+    for (const r of S.rows) {
+      r.estado = r.orig.e; r.avance = r.orig.a; r.obs = r.orig.o;
+    }
+    localStorage.removeItem(DRAFT_KEY);
+    S.dirty = false;
+    renderTabla();
+    pintarKPIs();
+    toast("Cambios descartados.");
+  });
+
+  /* ── Info del indicador ─────────────────────────────────── */
+  function abrirInfo(idx) {
+    const r = S.rows[idx];
+    if (!r) return;
+    $("#mTitulo").textContent = r.indicador;
+    const filas = [
+      ["Eje", r.eje],
+      ["Pilar FNA", r.pilar],
+      ["Tipo", r.tipo || "—"],
+      ["Responsable", r.resp || "—"],
+      ["Frecuencia", r.frec || "—"],
+      ["Línea de base", r.lb || "—"],
+      ["Meta 2026", r.m26 || "—"],
+      ["Meta 2027", r.m27 || "—"],
+      ["Meta 2028", r.m28 || "—"]
+    ];
+    $("#mDatos").innerHTML = filas.map(([k, v]) =>
+      `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+    $("#mDesc").textContent = r.desc || "Sin descripción en la planilla.";
+    $("#mDesc").classList.toggle("hidden", !r.desc);
+    $("#modal").classList.remove("hidden");
+  }
+  $("#mCerrar").addEventListener("click", () => $("#modal").classList.add("hidden"));
+  $("#modal").addEventListener("click", e => { if (e.target.id === "modal") $("#modal").classList.add("hidden"); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") $("#modal").classList.add("hidden"); });
+
+  /* ── Carga / arrastre ───────────────────────────────────── */
+  $("#btnPick").addEventListener("click", () => $("#fileInput").click());
+  $("#btnAbrir").addEventListener("click", () => {
+    if (S.dirty && !confirm("Hay cambios sin guardar. ¿Abrir otra planilla igual?")) return;
+    $("#fileInput").click();
+  });
+  $("#fileInput").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (f) cargarArchivo(f);
+  });
+
+  const drop = $("#empty");
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault(); drop.classList.add("drag");
+  }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault(); drop.classList.remove("drag");
+  }));
+  drop.addEventListener("drop", e => {
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) cargarArchivo(f);
+  });
+
+  /* ── Varios ─────────────────────────────────────────────── */
+  const btnDetener = $("#btnDetener");
+  if (btnDetener) btnDetener.addEventListener("click", async e => {
+    e.preventDefault();
+    if (!confirm("¿Detener el servidor local? La página sigue funcionando y el informe se generará en el navegador.")) return;
+    try {
+      await fetch("api/detener", { method: "POST", headers: { "X-Solicitud": "detener" } });
+    } catch (_) { /* el servidor ya estaba detenido */ }
+    await verificarServidor();
+    toast("Servidor detenido. El informe se generará en el navegador.");
+  });
+
+  function toast(msg, err) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.toggle("err", !!err);
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  function mostrarError(msg) {
+    const el = $("#msgError");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+  function ocultarError() {
+    $("#msgError").classList.add("hidden");
+  }
+
+  window.addEventListener("beforeunload", e => {
+    if (S.dirty) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  // atajo: Ctrl/Cmd + S guarda
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      if (S.wb) guardar();
+    }
+  });
+
+  // Detectar si la página se abrió desde el servidor local (habilita el informe).
+  verificarServidor();
+})();
+</script>
+</body>
+</html>
